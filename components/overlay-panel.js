@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated } from 'react-native';
 import { useTrip } from '../context/trip-context';
 import SetDestinationScreen from '../screens/set-destination-screen';
 import AlarmSetupScreen from '../screens/alarm-setup-screen';
@@ -8,9 +8,15 @@ import ActiveTripScreen from '../screens/active-trip-screen';
 const OverlayPanel = () => {
   const { state } = useTrip();
   const [currentView, setCurrentView] = useState('set-destination'); // Default view
-
+  const [isExpanded, setIsExpanded] = useState(false);
+  
+  const maxHeight = Dimensions.get('window').height * 0.8; // 80% when expanded
+  const collapsedHeight = Dimensions.get('window').height * 0.25; // 25% when collapsed
+  
+  const heightAnim = React.useRef(new Animated.Value(collapsedHeight)).current;
+  
   // Update current view based on trip status
-  React.useEffect(() => {
+  useEffect(() => {
     if (state.tripStatus === 'Tracking') {
       setCurrentView('active-trip');
     } else {
@@ -21,22 +27,38 @@ const OverlayPanel = () => {
     }
   }, [state.tripStatus]);
 
+  const toggleExpand = () => {
+    const newHeight = isExpanded ? collapsedHeight : maxHeight;
+    setIsExpanded(!isExpanded);
+    
+    Animated.timing(heightAnim, {
+      toValue: newHeight,
+      duration: 300,
+      useNativeDriver: false,
+    }).start();
+  };
+
+  const screenMap = {
+    'set-destination': <SetDestinationScreen />,
+    'alarm-setup': <AlarmSetupScreen />,
+    'active-trip': <ActiveTripScreen />,
+  };
+
   const renderCurrentView = () => {
-    switch (currentView) {
-      case 'set-destination':
-        return <SetDestinationScreen />;
-      case 'alarm-setup':
-        return <AlarmSetupScreen />;
-      case 'active-trip':
-        return <ActiveTripScreen />;
-      default:
-        return <SetDestinationScreen />;
-    }
+    return screenMap[currentView] || <SetDestinationScreen />;
   };
 
   return (
-    <View style={styles.container}>
+    <Animated.View style={[styles.container, { height: heightAnim }]}>
       <View style={styles.header}>
+        <View style={styles.headerTop}>
+          <View style={styles.dragHandle} />
+          <TouchableOpacity style={styles.expandButton} onPress={toggleExpand}>
+            <Text style={styles.expandButtonText}>
+              {isExpanded ? '▲ Collapse' : '▼ Expand'}
+            </Text>
+          </TouchableOpacity>
+        </View>
         <View style={styles.tabContainer}>
           <TouchableOpacity 
             style={[styles.tab, currentView === 'set-destination' && styles.activeTab]}
@@ -70,22 +92,18 @@ const OverlayPanel = () => {
       <View style={styles.content}>
         {renderCurrentView()}
       </View>
-    </View>
+    </Animated.View>
   );
 };
-
-const { height } = Dimensions.get('window');
 
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: height * 0.6, // 60% of screen height
+    bottom: 8,
+    left: 8,
+    right: 8,
     backgroundColor: 'white',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderRadius: 42,
     elevation: 20,
     shadowColor: '#000',
     shadowOffset: {
@@ -97,9 +115,30 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   header: {
-    padding: 10,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#e0e0e0',
+  },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    paddingBottom: 10,
+  },
+  dragHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: '#ccc',
+    borderRadius: 2,
+    alignSelf: 'center',
+  },
+  expandButton: {
+    padding: 5,
+  },
+  expandButtonText: {
+    fontSize: 14,
+    color: '#666',
   },
   tabContainer: {
     flexDirection: 'row',

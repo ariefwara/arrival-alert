@@ -11,15 +11,6 @@ This is a comprehensive documentation of the Arrival Alert app implementation. T
 │   ├── fonts/
 │   ├── images/
 │   └── icons/
-├── components/                # Reusable UI elements
-│   ├── common/                # Small, basic, and widely used components
-│   │   ├── button.js
-│   │   ├── toggle-switch.js
-│   │   └── text-input.js
-│   ├── trip-progress/         # Components related to the tracking bar
-│   │   └── progress-bar.js
-│   └── alert-setup/           # Components for setting alert type/sound
-│       └── ringtone-select.js
 ├── constants/                 # Global configuration values
 │   ├── colors.js              # Design system colors
 │   ├── layout.js              # Screen dimensions, padding, etc.
@@ -30,12 +21,22 @@ This is a comprehensive documentation of the Arrival Alert app implementation. T
 │   ├── use-location-tracking.js
 │   └── use-alert-trigger.js
 ├── navigation/                # Navigation setup
-│   └── app-navigator.js       # Stack/Tab navigation structure
+│   └── app-navigator.js       # Legacy file - no longer used in two-layer design
 ├── screens/                   # Major view containers (aligned with navigation)
 │   ├── map-screen.js          # The main view showing only the map
 │   ├── set-destination-screen.js # Screen for searching and selecting destinations
 │   ├── alarm-setup-screen.js    # Screen for configuring alert preferences
 │   └── active-trip-screen.js    # Screen for showing live trip information
+├── components/                # Reusable UI elements
+│   ├── common/                # Small, basic, and widely used components
+│   │   ├── button.js
+│   │   ├── toggle-switch.js
+│   │   └── text-input.js
+│   ├── trip-progress/         # Components related to the tracking bar
+│   │   └── progress-bar.js
+│   ├── alert-setup/           # Components for setting alert type/sound
+│   │   └── ringtone-select.js
+│   └── overlay-panel.js       # Overlay panel with tab navigation for the two-layer design
 ├── services/                  # Non-UI logic (API calls, data handling)
 │   ├── location-service.js    # Geolocation and distance calculations
 │   └── search-service.js      # Logic for searching places
@@ -56,30 +57,41 @@ The main entry point of the application that implements the two-layer design:
 
 **Key Features:**
 - Initializes the TripContextProvider for state management
-- Sets up NavigationContainer from React Navigation
-- Combines the map layer with the overlay panel navigation
+- Renders MapScreen as the base layer
+- Renders OverlayPanel as the top layer with tab navigation
 - Includes StatusBar for device integration
 
 **Code Overview:**
 ```javascript
+import React from 'react';
+import { View, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
-import AppNavigator from './navigation/app-navigator';
+import MapScreen from './screens/map-screen';
+import OverlayPanel from './components/overlay-panel';
 import TripContextProvider from './context/trip-context';
 
-export default function App() {
+const App = () => {
   return (
     <TripContextProvider>
-      <NavigationContainer>
-        <View style={{ flex: 1 }}>
-          <AppNavigator />
-          <StatusBar style="auto" />
-        </View>
-      </NavigationContainer>
+      <View style={styles.container}>
+        {/* Layer 0: Always visible map */}
+        <MapScreen />
+        
+        {/* Layer 1: Overlay panel with navigation */}
+        <OverlayPanel />
+        <StatusBar style="auto" />
+      </View>
     </TripContextProvider>
   );
-}
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});
+
+export default App;
 ```
 
 ### 2. Trip Context
@@ -112,16 +124,22 @@ Global state management for trip-related data using React's Context API and useR
 - SET_TIME_REMAINING
 - RESET_TRIP
 
-### 3. Navigation
-**File:** `/navigation/app-navigator.js`
+### 3. Overlay Panel
+**File:** `/components/overlay-panel.js`
 
-Handles the navigation flow between different screens using React Navigation's Stack Navigator.
+The overlay component that provides navigation between different screens/views:
+- Tab navigation interface for switching between views
+- Automatically shows Active Trip screen when trip is tracking
+- Contains Set Destination, Alarm Setup, and Active Trip views
 
-**Routes:**
-- Map (always visible base layer)
-- Set Destination
-- Alarm Setup
-- Active Trip
+**Features:**
+- Tab-based navigation between screens
+- Responsive to trip status changes
+- Positioned as an overlay at the bottom of the screen
+- Rounded corners and shadow effects for visual separation
+- Dynamic height adjustment
+
+**Props:** None required - uses TripContext internally
 
 ### 4. Screens
 
@@ -136,33 +154,51 @@ The main screen that serves as the always-visible map layer (Layer 0):
 #### 4.2 Set Destination Screen
 **File:** `/screens/set-destination-screen.js`
 
-Provides destination selection functionality:
+Provides destination selection functionality within the overlay panel:
 - Search bar for destination search
 - List of search results (shown after search)
 - List of saved destinations (default view)
 - Selection interface for choosing destination
+- No navigation header (part of overlay panel)
 
 #### 4.3 Alarm Setup Screen
 **File:** `/screens/alarm-setup-screen.js`
 
-Provides alert configuration options:
+Provides alert configuration options within the overlay panel:
 - Destination selection (from Set Destination Screen)
 - Alert type selector (distance-based or time-based - mutually exclusive)
 - Radius input (meters) - shown when distance-based is selected
 - Time input (minutes) - shown when time-based is selected
 - Ringtone selector
 - Toggle switch for vibration
+- No navigation header (part of overlay panel)
 
 #### 4.4 Active Trip Screen
 **File:** `/screens/active-trip-screen.js`
 
-Displays live trip information during tracking:
+Displays live trip information during tracking within the overlay panel:
 - Progress visualization (Start - Line - Current - Line - End)
 - KM taken
 - KM remaining
 - Avg KM/h
 - Time taken
 - Time remaining
+- No navigation header (part of overlay panel)
+
+### 5. Overlay Panel (New Component)
+
+#### 5.1 Overlay Panel
+**File:** `/components/overlay-panel.js`
+
+The main navigation component that overlays the map:
+- Tab navigation between Set Destination, Alarm Setup, and Active Trip views
+- Automatically displays Active Trip view when trip status is 'Tracking'
+- Positioned at the bottom of the screen with rounded corners
+- Responsive to trip status changes from TripContext
+- Contains tab interface for switching between views
+- Expandable functionality allowing users to toggle between collapsed and expanded states
+- Uses Animated API for smooth height transitions
+- Includes visual drag handle and expand/collapse button
 
 ### 5. Common Components
 
@@ -267,31 +303,19 @@ Provides interface for selecting notification sounds.
 **File:** `/services/search-service.js`
 *Empty file - reserved for location lookup functionality*
 
-## Dependencies Installed
-
-The following dependencies were installed for this implementation:
-
-- `@react-navigation/native` - Core navigation functionality
-- `@react-navigation/stack` - Stack navigation components
-- `react-native-screens` - Native screen components
-- `react-native-safe-area-context` - Safe area handling
-- `react-native-gesture-handler` - Gesture recognition
-- `react-native-reanimated` - Advanced animations
-- `react-native-maps` - Map functionality
-
 ## Navigation Flow
 
 The application implements a two-layer navigation system:
 
 1. **Layer 0** (Always visible): **Map Screen** - Shows the live map
-2. **Layer 1** (Overlay Panel): 
+2. **Layer 1** (Overlay Panel): Tab-based navigation between:
    - **Set Destination Screen** - Search and select destinations
    - **Alarm Setup Screen** - Configure alert preferences
-   - **Active Trip Screen** - Show live trip information
+   - **Active Trip Screen** - Show live trip information (automatically displayed when trip is active)
 
 ## State Management
 
-The application uses React Context and useReducer for state management in the TripContext, providing global access to trip-related data across all components.
+The application uses React Context and useReducer for state management in the TripContext, providing global access to trip-related data across all components. The OverlayPanel component responds to changes in trip status, automatically showing the Active Trip screen when tripStatus changes to 'Tracking'.
 
 ## UI/UX Principles Implemented
 
@@ -303,6 +327,7 @@ The application uses React Context and useReducer for state management in the Tr
 - Responsive layout for different screen sizes
 - Proper handling of safe areas using `react-native-safe-area-context`
 - Always-visible map with overlay navigation
+- Expandable overlay panel for flexible content viewing
 
 ## Next Steps for Enhancement
 

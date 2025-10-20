@@ -1,18 +1,38 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import MapView, { PROVIDER_DEFAULT } from 'react-native-maps';
 
 const MapScreen = () => {
+  const mapRef = useRef(null);
+
+  const recenterMap = () => {
+    // Jakarta coordinates
+    mapRef.current?.animateToRegion({
+      latitude: -6.2088,
+      longitude: 106.8456,
+      latitudeDelta: 0.0922,
+      longitudeDelta: 0.0421,
+    });
+  };
+
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       {/* Layer 0: Live Map */}
-      <View style={styles.mapContainer}>
-        <Text style={styles.mapText}>Map View</Text>
-        <TouchableOpacity style={styles.recenterButton}>
-          <Text style={styles.recenterButtonText}>Recenter</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+      <MapView
+        ref={mapRef}
+        style={styles.mapContainer}
+        provider={PROVIDER_DEFAULT}
+        initialRegion={{
+          latitude: -6.2088,
+          longitude: 106.8456,
+          latitudeDelta: 0.0922,
+          longitudeDelta: 0.0421,
+        }}
+      />
+      <TouchableOpacity style={styles.recenterButton} onPress={recenterMap}>
+        <Text style={styles.recenterButtonText}>Recenter</Text>
+      </TouchableOpacity>
+    </View>
   );
 };
 
@@ -22,20 +42,15 @@ const styles = StyleSheet.create({
   },
   mapContainer: {
     flex: 1,
-    backgroundColor: '#87CEEB',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  mapText: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
   },
   recenterButton: {
     backgroundColor: '#fff',
     padding: 10,
     borderRadius: 20,
-    marginTop: 20,
+    position: 'absolute',
+    top: 20,
+    right: 20,
+    zIndex: 1,
   },
   recenterButtonText: {
     color: '#000',
