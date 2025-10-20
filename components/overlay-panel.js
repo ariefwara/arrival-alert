@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated, PanResponder } from 'react-native';
 import { useTrip } from '../context/trip-context';
 import SetDestinationScreen from '../screens/set-destination-screen';
 import AlarmSetupScreen from '../screens/alarm-setup-screen';
@@ -38,6 +38,68 @@ const OverlayPanel = () => {
     }).start();
   };
 
+  const panResponder = PanResponder.create({
+    onStartShouldSetPanResponder: (evt, gestureState) => true,
+    onStartShouldSetPanResponderCapture: (evt, gestureState) => false,
+    onMoveShouldSetPanResponder: (evt, gestureState) => {
+      // Only respond to vertical movement on the drag handle area
+      return Math.abs(gestureState.dy) > 2;
+    },
+    onMoveShouldSetPanResponderCapture: (evt, gestureState) => false,
+    onPanResponderMove: (evt, gestureState) => {
+      // Calculate the new height based on drag movement
+      const newHeight = isExpanded 
+        ? maxHeight - gestureState.dy  // When expanded, dragging down increases height
+        : collapsedHeight - gestureState.dy; // When collapsed, dragging up increases height
+
+      // Boundary checks
+      if (newHeight >= collapsedHeight && newHeight <= maxHeight) {
+        heightAnim.setValue(newHeight);
+      }
+    },
+    onPanResponderRelease: (evt, gestureState) => {
+      // Determine if we should expand or collapse based on the drag movement and position
+      const threshold = 20; // Minimum movement to trigger state change
+      
+      if (Math.abs(gestureState.dy) > threshold) {
+        // If dragged significantly, toggle state based on direction
+        if (gestureState.dy < 0 && !isExpanded) {
+          // Dragging up when collapsed -> expand
+          setIsExpanded(true);
+          Animated.timing(heightAnim, {
+            toValue: maxHeight,
+            duration: 300,
+            useNativeDriver: false,
+          }).start();
+        } else if (gestureState.dy > 0 && isExpanded) {
+          // Dragging down when expanded -> collapse
+          setIsExpanded(false);
+          Animated.timing(heightAnim, {
+            toValue: collapsedHeight,
+            duration: 300,
+            useNativeDriver: false,
+          }).start();
+        } else {
+          // Otherwise, restore to the original state
+          Animated.timing(heightAnim, {
+            toValue: isExpanded ? maxHeight : collapsedHeight,
+            duration: 300,
+            useNativeDriver: false,
+          }).start();
+        }
+      } else {
+        // If not dragged significantly, toggle based on current state
+        const newHeight = isExpanded ? collapsedHeight : maxHeight;
+        setIsExpanded(!isExpanded);
+        Animated.timing(heightAnim, {
+          toValue: newHeight,
+          duration: 300,
+          useNativeDriver: false,
+        }).start();
+      }
+    },
+  });
+
   const screenMap = {
     'set-destination': <SetDestinationScreen />,
     'alarm-setup': <AlarmSetupScreen />,
@@ -50,14 +112,9 @@ const OverlayPanel = () => {
 
   return (
     <Animated.View style={[styles.container, { height: heightAnim }]}>
-      <View style={styles.header}>
+      <View style={styles.header} {...panResponder.panHandlers}>
         <View style={styles.headerTop}>
           <View style={styles.dragHandle} />
-          <TouchableOpacity style={styles.expandButton} onPress={toggleExpand}>
-            <Text style={styles.expandButtonText}>
-              {isExpanded ? '▲ Collapse' : '▼ Expand'}
-            </Text>
-          </TouchableOpacity>
         </View>
         <View style={styles.tabContainer}>
           <TouchableOpacity 
@@ -121,7 +178,7 @@ const styles = StyleSheet.create({
   },
   headerTop: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'center', // Center the drag handle
     alignItems: 'center',
     paddingHorizontal: 15,
     paddingBottom: 10,
@@ -132,13 +189,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#ccc',
     borderRadius: 2,
     alignSelf: 'center',
-  },
-  expandButton: {
-    padding: 5,
-  },
-  expandButtonText: {
-    fontSize: 14,
-    color: '#666',
   },
   tabContainer: {
     flexDirection: 'row',
