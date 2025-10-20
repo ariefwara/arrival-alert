@@ -19,7 +19,6 @@ This is a comprehensive documentation of the Arrival Alert app implementation. T
 │   ├── trip-progress/         # Components related to the tracking bar
 │   │   └── progress-bar.js
 │   └── alert-setup/           # Components for setting alert type/sound
-│       ├── alert-chooser.js   # For Distance/Time selection
 │       └── ringtone-select.js
 ├── constants/                 # Global configuration values
 │   ├── colors.js              # Design system colors
@@ -33,15 +32,16 @@ This is a comprehensive documentation of the Arrival Alert app implementation. T
 ├── navigation/                # Navigation setup
 │   └── app-navigator.js       # Stack/Tab navigation structure
 ├── screens/                   # Major view containers (aligned with navigation)
-│   ├── map-screen.js          # The main view with Layer 0 (Map) and Layer 1 (Panel)
-│   ├── favorites-screen.js    # Separate screen for managing saved stops
-│   └── settings-screen.js     # For general app settings
+│   ├── map-screen.js          # The main view showing only the map
+│   ├── set-destination-screen.js # Screen for searching and selecting destinations
+│   ├── alarm-setup-screen.js    # Screen for configuring alert preferences
+│   └── active-trip-screen.js    # Screen for showing live trip information
 ├── services/                  # Non-UI logic (API calls, data handling)
 │   ├── location-service.js    # Geolocation and distance calculations
 │   └── search-service.js      # Logic for searching places
 ├── .gitignore
 ├── app.json                   # Expo configuration file
-├── App.js                     # Main entry point (calls AppNavigator)
+├── App.js                     # Main entry point with 2-layer design (Map + Overlay Panel)
 └── package.json
 ```
 
@@ -50,12 +50,14 @@ This is a comprehensive documentation of the Arrival Alert app implementation. T
 ### 1. App.js
 **File:** `/App.js`
 
-The main entry point of the application that sets up the context providers and navigation container.
+The main entry point of the application that implements the two-layer design:
+- Layer 0: Always-visible Map Screen
+- Layer 1: Overlay Panel with navigation to other screens
 
 **Key Features:**
 - Initializes the TripContextProvider for state management
 - Sets up NavigationContainer from React Navigation
-- Mounts the AppNavigator as the main component
+- Combines the map layer with the overlay panel navigation
 - Includes StatusBar for device integration
 
 **Code Overview:**
@@ -116,47 +118,51 @@ Global state management for trip-related data using React's Context API and useR
 Handles the navigation flow between different screens using React Navigation's Stack Navigator.
 
 **Routes:**
-- Map (initial route, header hidden)
-- Favorites
-- Settings
+- Map (always visible base layer)
+- Set Destination
+- Alarm Setup
+- Active Trip
 
 ### 4. Screens
 
 #### 4.1 Map Screen
 **File:** `/screens/map-screen.js`
 
-The main screen that serves as the central hub of the application. It has two layers:
-- Layer 0: Live Map (simulated with a colored background)
-- Layer 1: Control Panel (switches between Setup and Tracking modes)
+The main screen that serves as the always-visible map layer (Layer 0):
+- Shows the map view only
+- Contains recenter button functionality
+- Acts as the base layer for the application
 
-**Features:**
-- Shows map view with recenter button
-- Conditional rendering based on trip status
-- Setup mode for configuring trip parameters
-- Tracking mode showing live trip statistics
-- Start/End trip functionality
+#### 4.2 Set Destination Screen
+**File:** `/screens/set-destination-screen.js`
 
-#### 4.2 Favorites Screen
-**File:** `/screens/favorites-screen.js`
+Provides destination selection functionality:
+- Search bar for destination search
+- List of search results (shown after search)
+- List of saved destinations (default view)
+- Selection interface for choosing destination
 
-Allows users to manage their saved stops.
+#### 4.3 Alarm Setup Screen
+**File:** `/screens/alarm-setup-screen.js`
 
-**Features:**
-- Displays list of favorite locations
-- Add new favorite functionality
-- Clean list UI with address and name details
+Provides alert configuration options:
+- Destination selection (from Set Destination Screen)
+- Alert type selector (distance-based or time-based - mutually exclusive)
+- Radius input (meters) - shown when distance-based is selected
+- Time input (minutes) - shown when time-based is selected
+- Ringtone selector
+- Toggle switch for vibration
 
-#### 4.3 Settings Screen
-**File:** `/screens/settings-screen.js`
+#### 4.4 Active Trip Screen
+**File:** `/screens/active-trip-screen.js`
 
-Provides app configuration options.
-
-**Features:**
-- Vibration toggle
-- Notifications toggle
-- Default alert distance setting
-- Ringtone selection
-- About and logout options
+Displays live trip information during tracking:
+- Progress visualization (Start - Line - Current - Line - End)
+- KM taken
+- KM remaining
+- Avg KM/h
+- Time taken
+- Time remaining
 
 ### 5. Common Components
 
@@ -213,21 +219,7 @@ Visual representation of the trip progress from start to destination.
 - `distanceTraveled`: Distance covered so far
 - `style`: Custom container styles
 
-#### 6.2 Alert Chooser Component
-**File:** `/components/alert-setup/alert-chooser.js`
-
-Allows users to select between distance and time-based alerts.
-
-**Features:**
-- Visual toggle between Distance Alert and Time Alert
-- Selected state highlighting
-- Callback for alert type selection
-
-**Props:**
-- `alertType`: Current selected alert type ('distance' or 'time')
-- `setAlertType`: Callback to update alert type
-
-#### 6.3 Ringtone Select Component
+#### 6.2 Ringtone Select Component
 **File:** `/components/alert-setup/ringtone-select.js`
 
 Provides interface for selecting notification sounds.
@@ -289,11 +281,13 @@ The following dependencies were installed for this implementation:
 
 ## Navigation Flow
 
-The application implements a stack navigation system:
+The application implements a two-layer navigation system:
 
-1. **Map Screen** (Initial Route) - Main interface with setup/tracking modes
-2. **Favorites Screen** - Management of saved stops
-3. **Settings Screen** - App configuration options
+1. **Layer 0** (Always visible): **Map Screen** - Shows the live map
+2. **Layer 1** (Overlay Panel): 
+   - **Set Destination Screen** - Search and select destinations
+   - **Alarm Setup Screen** - Configure alert preferences
+   - **Active Trip Screen** - Show live trip information
 
 ## State Management
 
@@ -308,6 +302,7 @@ The application uses React Context and useReducer for state management in the Tr
 - Consistent styling across components
 - Responsive layout for different screen sizes
 - Proper handling of safe areas using `react-native-safe-area-context`
+- Always-visible map with overlay navigation
 
 ## Next Steps for Enhancement
 

@@ -1,21 +1,29 @@
+import React from 'react';
+import { View, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
-import { createStackNavigator } from '@react-navigation/stack';
-import AppNavigator from './navigation/app-navigator';
+import MapScreen from './screens/map-screen';
+import OverlayPanel from './components/overlay-panel';
 import TripContextProvider from './context/trip-context';
 
-const Stack = createStackNavigator();
-
-export default function App() {
+const App = () => {
   return (
     <TripContextProvider>
-      <NavigationContainer>
-        <View style={{ flex: 1 }}>
-          <AppNavigator />
-          <StatusBar style="auto" />
-        </View>
-      </NavigationContainer>
+      <View style={styles.container}>
+        {/* Layer 0: Always visible map */}
+        <MapScreen />
+        
+        {/* Layer 1: Overlay panel with navigation */}
+        <OverlayPanel />
+        <StatusBar style="auto" />
+      </View>
     </TripContextProvider>
   );
-}
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});
+
+export default App;
