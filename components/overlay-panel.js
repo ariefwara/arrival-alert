@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated, PanResponder } from 'react-native';
 import { useTrip } from '../context/trip-context';
+import { OverlayProvider } from '../context/overlay-context';
 import SetDestinationScreen from '../screens/set-destination-screen';
 import AlarmSetupScreen from '../screens/alarm-setup-screen';
 import ActiveTripScreen from '../screens/active-trip-screen';
@@ -110,46 +111,53 @@ const OverlayPanel = () => {
     return screenMap[currentView] || <SetDestinationScreen />;
   };
 
+  // Function to programmatically change the current view
+  const goToView = (view) => {
+    setCurrentView(view);
+  };
+
   return (
-    <Animated.View style={[styles.container, { height: heightAnim }]}>
-      <View style={styles.header} {...panResponder.panHandlers}>
-        <View style={styles.headerTop}>
-          <View style={styles.dragHandle} />
-        </View>
-        <View style={styles.tabContainer}>
-          <TouchableOpacity 
-            style={[styles.tab, currentView === 'set-destination' && styles.activeTab]}
-            onPress={() => setCurrentView('set-destination')}
-          >
-            <Text style={[styles.tabText, currentView === 'set-destination' && styles.activeTabText]}>
-              Destination
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.tab, currentView === 'alarm-setup' && styles.activeTab]}
-            onPress={() => setCurrentView('alarm-setup')}
-          >
-            <Text style={[styles.tabText, currentView === 'alarm-setup' && styles.activeTabText]}>
-              Alarm Setup
-            </Text>
-          </TouchableOpacity>
+    <OverlayProvider goToView={setCurrentView}>
+      <Animated.View style={[styles.container, { height: heightAnim }]}>
+        <View style={styles.header} {...panResponder.panHandlers}>
+          <View style={styles.headerTop}>
+            <View style={styles.dragHandle} />
+          </View>
           {state.tripStatus === 'Tracking' && (
-            <TouchableOpacity 
-              style={[styles.tab, currentView === 'active-trip' && styles.activeTab]}
-              onPress={() => setCurrentView('active-trip')}
-            >
-              <Text style={[styles.tabText, currentView === 'active-trip' && styles.activeTabText]}>
-                Active Trip
-              </Text>
-            </TouchableOpacity>
+            <View style={styles.tabContainer}>
+              <TouchableOpacity 
+                style={[styles.tab, currentView === 'set-destination' && styles.activeTab]}
+                onPress={() => setCurrentView('set-destination')}
+              >
+                <Text style={[styles.tabText, currentView === 'set-destination' && styles.activeTabText]}>
+                  Destination
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.tab, currentView === 'alarm-setup' && styles.activeTab]}
+                onPress={() => setCurrentView('alarm-setup')}
+              >
+                <Text style={[styles.tabText, currentView === 'alarm-setup' && styles.activeTabText]}>
+                  Alarm Setup
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.tab, currentView === 'active-trip' && styles.activeTab]}
+                onPress={() => setCurrentView('active-trip')}
+              >
+                <Text style={[styles.tabText, currentView === 'active-trip' && styles.activeTabText]}>
+                  Active Trip
+                </Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
-      </View>
-      
-      <View style={styles.content}>
-        {renderCurrentView()}
-      </View>
-    </Animated.View>
+        
+        <View style={styles.content}>
+          {renderCurrentView()}
+        </View>
+      </Animated.View>
+    </OverlayProvider>
   );
 };
 

@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import CustomTextInput from '../components/common/text-input';
 import ToggleSwitch from '../components/common/toggle-switch';
 import RingtoneSelect from '../components/alert-setup/ringtone-select';
 import Button from '../components/common/button';
 import { useTrip } from '../context/trip-context';
+import { useOverlay } from '../context/overlay-context';
 
 const AlarmSetupScreen = () => {
   const { state, dispatch } = useTrip();
+  const { goToView } = useOverlay();
   const [alertType, setAlertType] = useState(state.alertType || 'distance');
   const [distanceValue, setDistanceValue] = useState(state.alertValue?.toString() || '500');
   const [timeValue, setTimeValue] = useState(state.alertValue?.toString() || '5');
@@ -40,50 +43,38 @@ const AlarmSetupScreen = () => {
     <View style={styles.container}>
       <Text style={styles.title}>Alarm Setup</Text>
       
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Selected Destination</Text>
+      <View style={styles.contentContainer}>
+        <Text style={styles.destinationLabel}>Selected Destination</Text>
         <Text style={styles.destinationText}>
           {state.destination?.name || 'No destination selected'}
         </Text>
-      </View>
-      
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Alert Type</Text>
         
-        <View style={styles.radioButtonGroup}>
-          <View style={styles.radioButtonRow}>
-            {renderRadioButton('distance', 'Distance-based')}
-          </View>
-          <View style={styles.radioButtonRow}>
-            {renderRadioButton('time', 'Time-based')}
-          </View>
-          {alertType === 'distance' && (
-            <View style={styles.inputFieldContainer}>
-              <CustomTextInput
-                label="Radius (meters)"
-                placeholder="Enter distance in meters"
-                value={distanceValue}
-                onChangeText={setDistanceValue}
-                keyboardType="numeric"
-              />
-            </View>
-          )}
-          {alertType === 'time' && (
-            <View style={styles.inputFieldContainer}>
-              <CustomTextInput
-                label="Time (minutes)"
-                placeholder="Enter time in minutes"
-                value={timeValue}
-                onChangeText={setTimeValue}
-                keyboardType="numeric"
-              />
-            </View>
-          )}
+        <Text style={styles.label}>Alert Type</Text>
+        
+        <View style={styles.radioButtonRow}>
+          {renderRadioButton('distance', 'Distance-based')}
+          {renderRadioButton('time', 'Time-based')}
         </View>
-      </View>
-      
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Notification Settings</Text>
+        
+        {alertType === 'distance' ? (
+          <CustomTextInput
+            label="Radius (meters)"
+            placeholder="Enter distance in meters"
+            value={distanceValue}
+            onChangeText={setDistanceValue}
+            keyboardType="numeric"
+          />
+        ) : (
+          <CustomTextInput
+            label="Time (minutes)"
+            placeholder="Enter time in minutes"
+            value={timeValue}
+            onChangeText={setTimeValue}
+            keyboardType="numeric"
+          />
+        )}
+        
+        <Text style={styles.label}>Notification Settings</Text>
         
         <RingtoneSelect 
           selectedRingtone={selectedRingtone}
@@ -97,11 +88,32 @@ const AlarmSetupScreen = () => {
         />
       </View>
       
-      <Button 
-        title="Save Settings" 
-        onPress={saveSettings}
-        style={styles.saveButton}
-      />
+      <View style={styles.buttonRow}>
+        <TouchableOpacity 
+          style={[styles.button, styles.navigationButton, { flex: 1 }]}
+          onPress={() => goToView('set-destination')}
+        >
+          <Text style={styles.buttonText}>Back</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity 
+          style={[styles.button, styles.actionButton, { flex: 2 }]}
+          onPress={() => {
+            // Save settings and start trip
+            saveSettings();
+            dispatch({ type: 'SET_TRIP_STATUS', payload: 'Tracking' });
+          }}
+        >
+          <Text style={styles.buttonText}>Start</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity 
+          style={[styles.button, styles.saveButton, { flex: 0.5 }]}
+          onPress={saveSettings}
+        >
+          <MaterialIcons name="bookmark" size={24} color="black" />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
@@ -118,10 +130,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     textAlign: 'center',
   },
-  section: {
+  contentContainer: {
     backgroundColor: '#fff',
     padding: 15,
-    marginBottom: 20,
     borderRadius: 10,
     elevation: 2,
     shadowColor: '#000',
@@ -129,30 +140,61 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 2,
   },
-  sectionTitle: {
+  destinationLabel: {
     fontSize: 18,
     fontWeight: 'bold',
-    marginBottom: 15,
+    marginBottom: 5,
   },
   destinationText: {
     fontSize: 16,
     padding: 10,
     backgroundColor: '#f0f0f0',
     borderRadius: 5,
+    marginBottom: 15,
   },
-  saveButton: {
+  label: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 10,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     marginTop: 20,
   },
-  radioButtonGroup: {
-    flexDirection: 'column',
+  button: {
+    padding: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 5,
+  },
+  navigationButton: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CCCCCC',
+  },
+  actionButton: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CCCCCC',
+  },
+  saveButton: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CCCCCC',
+    minWidth: 20,
+  },
+  buttonText: {
+    color: '#333333',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
   radioButtonRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
-  },
-  inputFieldContainer: {
     marginBottom: 15,
+    justifyContent: 'space-around',
   },
   radioButtonContainer: {
     flexDirection: 'row',
